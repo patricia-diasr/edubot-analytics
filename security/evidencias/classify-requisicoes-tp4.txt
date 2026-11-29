@@ -1,0 +1,48 @@
+# Requisições ao POST /classify (API local, 26/11/2026 11:00)
+# Token JWT tarjado. Usuário de teste: aluno.teste
+
+## Login
+POST /auth/token -> 200  (access_token: eyJ...[TARJADO])
+
+## 1. Sem token
+POST /classify  corpo: {"texto": "I forgot my password and can't log in"}
+-> 401  {"detail":"Not authenticated"}
+
+## 2. Token forjado
+POST /classify  corpo: {"texto": "I forgot my password and can't log in"}
+-> 401  {"detail":"Não foi possível validar as credenciais"}
+
+## 3. Token válido
+POST /classify  corpo: {"texto": "I forgot my password and can't log in"}
+-> 200  {"intencao":"acesso_recuperar_senha","probabilidade":0.7572940948987866}
+
+## 4. Token válido, outra mensagem
+POST /classify  corpo: {"texto": "how do I get a copy of my invoice?"}
+-> 200  {"intencao":"financeiro_emitir_boleto","probabilidade":0.9785280941149749}
+
+## 4. Token válido, outra mensagem
+POST /classify  corpo: {"texto": "I want to talk to a real person"}
+-> 200  {"intencao":"suporte_atendente_humano","probabilidade":0.9982119806849908}
+
+## 4. Token válido, outra mensagem
+POST /classify  corpo: {"texto": "I need to drop a course"}
+-> 200  {"intencao":"cadastro_trocar_vinculo","probabilidade":0.19603273906858}
+
+## 5. Texto só com espaços
+POST /classify  corpo: {"texto": "   "}
+-> 422  {"detail":[{"type":"string_too_short","loc":["body","texto"],"msg":"String should have at least 1 character"}]}
+
+## 6. Campo extra
+POST /classify  corpo: {"texto": "I forgot my password", "intencao": "forjada"}
+-> 422  {"detail":[{"type":"extra_forbidden","loc":["body","intencao"],"msg":"Extra inputs are not permitted"}]}
+
+## 7. Texto com 2001 caracteres
+POST /classify  corpo: {"texto": "a * 2001"}
+-> 422  {"detail":[{"type":"string_too_long","loc":["body","texto"],"msg":"String should have at most 2000 characters"}]}
+
+## 8. Rate limit (20/minuto): chamadas seguidas até o primeiro 429
+status: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 429]
+## 8. Primeira resposta bloqueada
+POST /classify  corpo: {"texto": "I forgot my password"}
+-> 429  {"detail":"Muitas requisições. Tente novamente em instantes."}
+   Retry-After: 60

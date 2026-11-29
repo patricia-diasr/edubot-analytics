@@ -1,0 +1,246 @@
+"""
+Agente de atendimento do EduBot (TP4), feito com o OpenAI Agents SDK.
+
+O agente conversa com o aluno e, a cada mensagem nova, chama a ferramenta
+`classificar_intencao`. Essa ferramenta consulta o endpoint POST /classify da API
+FastAPI, que usa o classificador treinado no notebook eda/classificacao_edubot_tp4.ipynb.
+
+Como rodar (com a API já no ar):
+    python agente_edubot.py               # demonstração com 3 turnos, salva a conversa
+    python agente_edubot.py --interativo  # conversa livre no terminal
+"""
+
+import argparse
+import asyncio
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+import httpx
+from agents import Agent, Runner, SQLiteSession, function_tool
+from agents.items import ToolCallItem, ToolCallOutputItem
+from dotenv import load_dotenv
+
+AGENTE_DIR = Path(__file__).resolve().parent
+load_dotenv(AGENTE_DIR / ".env")
+
+API_URL = os.getenv("EDUBOT_API_URL", "http://127.0.0.1:8000").rstrip("/")
+API_USUARIO = os.getenv("EDUBOT_API_USUARIO", "aluno.teste")
+API_SENHA = os.getenv("EDUBOT_API_SENHA")
+MODELO_LLM = os.getenv("OPENAI_MODEL") or None  # None = modelo padrão do SDK
+
+LIMIAR_CONFIANCA = 0.5
+
+
+# --------------------------------------------------------------------------------------
+# Acesso à API
+# --------------------------------------------------------------------------------------
+
+_token_cache: dict[str, str] = {}
+
+
+async def _obter_token(cliente: httpx.AsyncClient, renovar: bool = False) -> str:
+    """
+    Faz login em POST /auth/token e guarda o JWT. O token vale 30 minutos: quando a API
+    responde 401, a ferramenta pede um novo com renovar=True
+    """
+
+    if "jwt" in _token_cache and not renovar:
+        return _token_cache["jwt"]
+    if not API_SENHA:
+        raise RuntimeError("EDUBOT_API_SENHA não definida no agente/.env")
+
+    resposta = await cliente.post(
+        f"{API_URL}/auth/token",
+        data={"username": API_USUARIO, "password": API_SENHA},
+    )
+    resposta.raise_for_status()
+    _token_cache["jwt"] = resposta.json()["access_token"]
+    return _token_cache["jwt"]
+
+
+@function_tool
+async def classificar_intencao(texto: str) -> dict:
+    """Classifica a intenção de uma mensagem do aluno usando o modelo treinado do EduBot.
+
+    Args:
+        texto: A mensagem do aluno, traduzida para o inglês.
+    """
+
+    # O decorator @function_tool lê a assinatura (texto: str) e a docstring acima para
+    # montar a descrição da ferramenta que o LLM recebe. É esse texto que o modelo lê
+    # para decidir quando chamar a ferramenta e o que enviar no parâmetro
+
+    async with httpx.AsyncClient(timeout=10) as cliente:
+        try:
+            token = await _obter_token(cliente)
+            resposta = await cliente.post(
+                f"{API_URL}/classify",
+                json={"texto": texto},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            if resposta.status_code == 401:
+                token = await _obter_token(cliente, renovar=True)
+                resposta = await cliente.post(
+                    f"{API_URL}/classify",
+                    json={"texto": texto},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+            resposta.raise_for_status()
+        except (httpx.HTTPError, RuntimeError) as erro:
+            # Devolver o erro como resultado (em vez de levantar a exceção) deixa o
+            # agente avisar o aluno e seguir a conversa
+            return {"erro": f"Classificador indisponível: {erro}"}
+
+    resultado = resposta.json()
+    resultado["confianca_baixa"] = resultado["probabilidade"] < LIMIAR_CONFIANCA
+    return resultado
+
+
+# --------------------------------------------------------------------------------------
+# Agente
+# --------------------------------------------------------------------------------------
+
+INSTRUCOES = f"""
+Você é o EduBot, assistente virtual da secretaria acadêmica de uma universidade.
+Você atende alunos com dúvidas sobre matrícula, disciplinas, trancamento, boletos,
+reembolsos, cadastro e acesso ao portal.
+
+Como trabalhar:
+1. A cada mensagem nova do aluno, chame a ferramenta `classificar_intencao` antes de
+   responder. O classificador foi treinado com mensagens em inglês, então envie
+   sempre uma tradução fiel da mensagem para o inglês, mesmo que o aluno escreva em
+   português.
+2. Use a intenção retornada para decidir o próximo passo:
+   - acesso_recuperar_senha: explique que a senha é redefinida pelo link "Esqueci
+     minha senha" no portal do aluno.
+   - financeiro_*: oriente pelo menu Financeiro do portal e peça o número da matrícula
+     se precisar abrir uma solicitação.
+   - disciplina_*, matricula_*, trancamento_*: oriente pelo menu Acadêmico e lembre
+     que prazos seguem o calendário acadêmico.
+   - suporte_atendente_humano ou feedback_reclamacao: acolha o aluno e diga que o
+     pedido será encaminhado a um atendente humano da secretaria.
+   - Outras intenções: responda de forma objetiva, com base no nome da intenção.
+3. Se `confianca_baixa` for verdadeiro (probabilidade abaixo de {LIMIAR_CONFIANCA}),
+   não presuma a intenção: faça uma pergunta curta para esclarecer o que o aluno
+   precisa.
+4. Se a ferramenta devolver `erro`, peça desculpas e diga que o atendimento
+   automático está indisponível no momento.
+
+Regras:
+- Responda sempre no idioma do aluno, em no máximo 4 frases.
+- Nunca invente prazos, valores, datas ou nomes de pessoas. Se o aluno pedir algo
+  que você não sabe, diga que vai encaminhar para a secretaria.
+- Não mostre ao aluno o nome técnico da intenção nem a probabilidade.
+"""
+
+agente = Agent(
+    name="EduBot",
+    instructions=INSTRUCOES,
+    tools=[classificar_intencao],
+    model=MODELO_LLM,
+)
+
+
+# --------------------------------------------------------------------------------------
+# Execução
+# --------------------------------------------------------------------------------------
+
+MENSAGENS_DEMO = [
+    "Oi! Esqueci minha senha e não consigo entrar no portal do aluno.",
+    "Consegui, obrigada! Agora preciso emitir a segunda via do boleto deste mês.",
+    "O boleto veio com o valor errado e já é a terceira vez. Quero falar com uma "
+    "pessoa de verdade.",
+]
+
+
+def _chamadas_da_ferramenta(resultado) -> list[dict]:
+    """Extrai do resultado do Runner o que o agente enviou e recebeu da ferramenta"""
+
+    chamadas = []
+    for item in resultado.new_items:
+        if isinstance(item, ToolCallItem):
+            chamadas.append({"entrada": json.loads(item.raw_item.arguments)})
+        elif isinstance(item, ToolCallOutputItem) and chamadas:
+            chamadas[-1]["saida"] = item.output
+    return chamadas
+
+
+async def conversar(mensagens: list[str]) -> list[dict]:
+    """
+    Executa um turno do agente para cada mensagem. A SQLiteSession guarda o histórico
+    entre os turnos, então o agente lembra o que já foi dito
+    """
+
+    sessao = SQLiteSession("demo-tp4")
+    turnos = []
+    for numero, mensagem in enumerate(mensagens, start=1):
+        resultado = await Runner.run(agente, mensagem, session=sessao)
+        turno = {
+            "numero": numero,
+            "aluno": mensagem,
+            "ferramenta": _chamadas_da_ferramenta(resultado),
+            "edubot": resultado.final_output,
+        }
+        _imprimir_turno(turno)
+        turnos.append(turno)
+    return turnos
+
+
+def _imprimir_turno(turno: dict) -> None:
+    print(f"\n--- Turno {turno['numero']} ---")
+    print(f"Aluno:  {turno['aluno']}")
+    for chamada in turno["ferramenta"]:
+        print(f"  [classificar_intencao] {chamada['entrada']} -> {chamada.get('saida')}")
+    print(f"EduBot: {turno['edubot']}")
+
+
+def salvar_conversa(turnos: list[dict], caminho: Path) -> None:
+    """Grava a conversa em Markdown, para usar como evidência no relatório"""
+
+    linhas = [
+        "# Conversa de demonstração do agente EduBot (TP4)",
+        "",
+        f"Gerada em {datetime.now():%d/%m/%Y %H:%M} por `agente/agente_edubot.py`.",
+        f"Modelo do agente: `{agente.model or 'padrão do OpenAI Agents SDK'}`.",
+        "",
+    ]
+    for turno in turnos:
+        linhas += [f"## Turno {turno['numero']}", "", f"**Aluno:** {turno['aluno']}", ""]
+        for chamada in turno["ferramenta"]:
+            linhas += [
+                "Chamada da ferramenta `classificar_intencao`:",
+                "",
+                "```json",
+                json.dumps(
+                    {"entrada": chamada["entrada"], "saida": chamada.get("saida")},
+                    indent=2,
+                    ensure_ascii=False,
+                ),
+                "```",
+                "",
+            ]
+        linhas += [f"**EduBot:** {turno['edubot']}", ""]
+    caminho.write_text("\n".join(linhas), encoding="utf-8")
+    print(f"\nConversa salva em {caminho}")
+
+
+async def modo_interativo() -> None:
+    sessao = SQLiteSession("interativo")
+    print("Converse com o EduBot. Digite 'sair' para encerrar.")
+    while (mensagem := input("\nVocê: ").strip()).lower() != "sair":
+        if mensagem:
+            resultado = await Runner.run(agente, mensagem, session=sessao)
+            print(f"EduBot: {resultado.final_output}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--interativo", action="store_true", help="conversa livre")
+    args = parser.parse_args()
+
+    if args.interativo:
+        asyncio.run(modo_interativo())
+    else:
+        turnos = asyncio.run(conversar(MENSAGENS_DEMO))
+        salvar_conversa(turnos, AGENTE_DIR / "conversa_exemplo.md")
