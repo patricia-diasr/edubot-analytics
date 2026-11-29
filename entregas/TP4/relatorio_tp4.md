@@ -365,7 +365,7 @@ O agente reconheceu três intenções diferentes e respondeu de acordo com cada 
 Conforme a política de Sinal Verde da disciplina:
 
 - Na frente de Infra/Sec, ferramentas de IA foram usadas como apoio na organização do reconhecimento, na redação deste relatório e na automação das requisições HTTP de recon. Toda a análise de segurança, a definição do escopo, a validação dos achados e as decisões técnicas foram revisadas pela responsável de Infra/Sec.
-- Na frente de Dados/IA, usei ferramentas de IA como apoio para estruturar o notebook do classificador, desenvolver e revisar trechos de código da API e do agente, esclarecer conceitos técnicos e organizar o relatório. Por conta própria, selecionei e conferi os dados, executei e validei o código, realizei os testes de pentest dentro do escopo autorizado, coletei as evidências e interpretei os resultados. Também citei o uso de IA e as demais fontes consultadas.
+- Na frente de Dados/IA, usei ferramentas de IA como apoio para estruturar o notebook do classificador, desenvolver e revisar trechos de código da API e do agente, esclarecer conceitos técnicos e organizar o relatório. Por conta própria, selecionei e conferi os dados, executei e validei o código, coletei as evidências e interpretei os resultados. Também citei o uso de IA e as demais fontes consultadas.
 - O agente da seção 9 usa um LLM da OpenAI (`gpt-5.6-luna`) como parte do próprio sistema, não como ferramenta de escrita deste relatório.
 - Os números, testes e conversas citados vêm da execução das ferramentas indicadas e podem ser reproduzidos a partir do repositório.
 
