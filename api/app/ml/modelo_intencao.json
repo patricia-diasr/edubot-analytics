@@ -1,0 +1,41 @@
+{
+  "data_treino": "2026-11-26",
+  "scikit_learn": "1.9.1",
+  "dataset": "eda/data/edubot_dataset_tratado.csv",
+  "entrada": "instruction",
+  "alvo": "intent_edubot",
+  "classes": [
+    "acesso_recuperar_senha",
+    "cadastro_atualizar_dados",
+    "cadastro_cancelar_vinculo",
+    "cadastro_trocar_vinculo",
+    "disciplina_alterar",
+    "disciplina_inscrever",
+    "disciplina_trancar",
+    "feedback_avaliacao",
+    "feedback_reclamacao",
+    "financeiro_acompanhar_reembolso",
+    "financeiro_consultar_boleto",
+    "financeiro_emitir_boleto",
+    "financeiro_formas_pagamento",
+    "financeiro_politica_reembolso",
+    "financeiro_problema_pagamento",
+    "financeiro_solicitar_reembolso",
+    "matricula_problema",
+    "matricula_solicitar",
+    "solicitacao_consultar_status",
+    "suporte_atendente_humano",
+    "suporte_comunicados",
+    "suporte_contato_secretaria",
+    "trancamento_consultar_regra"
+  ],
+  "melhores_parametros": {
+    "clf__C": "10",
+    "tfidf__ngram_range": "(1, 1)"
+  },
+  "metricas_teste": {
+    "acurácia": 0.9938,
+    "macro-F1": 0.9934,
+    "ROC-AUC": 1.0
+  }
+}

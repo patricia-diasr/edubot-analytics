@@ -7,3 +7,7 @@ pydantic-settings==2.16.0
 python-multipart==0.0.32
 sqlmodel==0.0.48
 slowapi==0.1.10
+# Mesma versão usada para treinar o modelo (ver app/ml/modelo_intencao.json). Um modelo
+# salvo com joblib pode não carregar em outra versão do scikit-learn
+scikit-learn==1.9.1
+joblib==1.6.0
