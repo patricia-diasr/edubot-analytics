@@ -3,7 +3,8 @@ Gera o PDF do relatório do TP4 a partir de relatorio_tp4.md.
 
 Uso (a partir de qualquer pasta):
     python entregas/TP4/gerar_pdf_tp4.py
-    python entregas/TP4/gerar_pdf_tp4.py --output maite_silva_PB_TP4.pdf
+    python entregas/TP4/gerar_pdf_tp4.py --output maite_silva_PB_TP4.pdf \
+        --fonte relatorio_tp4_maite.md --autoria "Maitê Mota Belo de Souza Silva"
 
 Requer: reportlab (já listado em eda/requirements.txt).
 
@@ -314,8 +315,8 @@ def lista(itens: list[str], numerada: bool) -> ListFlowable:
     )
 
 
-def montar_story() -> list:
-    texto = SOURCE.read_text(encoding="utf-8")
+def montar_story(fonte: Path = SOURCE) -> list:
+    texto = fonte.read_text(encoding="utf-8")
     texto = texto.replace("{{data}}", date.today().strftime("%d/%m/%Y"))
     linhas = texto.splitlines()
     story = []
@@ -414,6 +415,16 @@ def main() -> None:
         default="patricia_rodrigues_PB_TP4.pdf",
         help="nome do PDF gerado dentro da pasta entregas/TP4",
     )
+    parser.add_argument(
+        "--fonte",
+        default=SOURCE.name,
+        help="arquivo Markdown dentro da pasta entregas/TP4 (padrão: relatorio_tp4.md)",
+    )
+    parser.add_argument(
+        "--autoria",
+        default="Maitê Mota Belo de Souza Silva e Patricia Dias Rodrigues",
+        help="autoria gravada nas propriedades do PDF",
+    )
     args = parser.parse_args()
     output = ROOT / args.output
 
@@ -425,9 +436,11 @@ def main() -> None:
         topMargin=2 * cm,
         bottomMargin=2 * cm,
         title="EduBot Analytics - Relatório TP4",
-        author="Maitê Mota Belo de Souza Silva e Patricia Dias Rodrigues",
+        author=args.autoria,
     )
-    documento.multiBuild(montar_story(), onFirstPage=rodape, onLaterPages=rodape)
+    documento.multiBuild(
+        montar_story(ROOT / args.fonte), onFirstPage=rodape, onLaterPages=rodape
+    )
     print(f"PDF gerado em {output}")
 
 

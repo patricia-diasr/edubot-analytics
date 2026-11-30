@@ -17,8 +17,8 @@ def limite_legivel(limite: str) -> str:
 
 DESCRICAO_API = f"""
 API do **EduBot Analytics**, agente de suporte acadêmico universitário que recebe pedidos
-de alunos (matrícula, trancamento, consulta de notas) e, a partir do TP4, vai classificar
-a categoria e a urgência de cada pedido.
+de alunos (matrícula, trancamento, consulta de notas). A partir do TP4, `POST /classify`
+usa um modelo treinado para identificar a intenção de cada mensagem.
 
 ## Como autenticar
 
@@ -35,7 +35,7 @@ a categoria e a urgência de cada pedido.
 | Autenticação JWT (HS256) | Rotas protegidas retornam **401** sem token, com token inválido, expirado ou de usuário inexistente |
 | Ownership (BOLA) | Um aluno só acessa as próprias solicitações. Recurso de outro aluno retorna **404**, igual a um ID inexistente |
 | Validação de entrada | Campos extras, tipos errados e tamanhos fora do limite retornam **422**, sem repetir o valor enviado |
-| Rate limiting | Login: **{limite_legivel(settings.RATE_LIMIT_LOGIN)}** por IP. `/predict`: **{limite_legivel(settings.RATE_LIMIT_PREDICT)}** por IP. Acima disso, **429** |
+| Rate limiting | Login: **{limite_legivel(settings.RATE_LIMIT_LOGIN)}** por IP. `/predict`: **{limite_legivel(settings.RATE_LIMIT_PREDICT)}** por IP. `/classify`: **{limite_legivel(settings.RATE_LIMIT_CLASSIFY)}** por IP. Acima disso, **429** |
 | Headers HTTP | HSTS, X-Frame-Options, X-Content-Type-Options e Content-Security-Policy em todas as respostas |
 
 Código-fonte e documentação de segurança:
@@ -51,6 +51,11 @@ TAGS = [
     {
         "name": "predict",
         "description": "Envio de pedidos do aluno para classificação (protegida)",
+    },
+    {
+        "name": "classify",
+        "description": "Classificação da intenção de uma mensagem pelo modelo "
+        "treinado (protegida)",
     },
     {
         "name": "solicitacoes",

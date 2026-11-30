@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     # Rate limiting (ver justificativa em security/decisoes-tecnicas.md)
     RATE_LIMIT_LOGIN: str = "5/minute"
     RATE_LIMIT_PREDICT: str = "20/minute"
+    RATE_LIMIT_CLASSIFY: str = "20/minute"
     # Quantidade de proxies confiáveis na frente da API (0 = acesso direto, sem proxy).
     # Atrás de um proxy, o IP de quem conecta é sempre o do proxy, então o IP real do
     # cliente precisa ser lido do header X-Forwarded-For

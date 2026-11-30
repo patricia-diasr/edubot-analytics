@@ -73,6 +73,36 @@ class SolicitacaoRead(BaseModel):
     criado_em: datetime = Field(description="Data e hora de criação, em UTC")
 
 
+class ClassifyRequest(BaseModel):
+    # Mesmas regras de validação do /predict: campos extras são recusados e espaços nas
+    # pontas são removidos antes de checar o tamanho
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"texto": "I forgot my password"}]},
+    )
+    texto: str = Field(
+        min_length=1,
+        max_length=2000,
+        description="Mensagem a ser classificada. O modelo foi treinado com mensagens "
+        "em inglês (dataset Bitext), então textos em inglês têm resultado melhor",
+    )
+
+
+class ClassifyResponse(BaseModel):
+    intencao: str = Field(
+        description="Intenção mais provável, uma das 23 classes do EduBot",
+        examples=["acesso_recuperar_senha"],
+    )
+    probabilidade: float = Field(
+        ge=0,
+        le=1,
+        description="Probabilidade que o modelo deu à intenção prevista, entre 0 e 1. "
+        "Valores baixos indicam que o modelo está em dúvida",
+        examples=[0.76],
+    )
+
+
 # Schemas das respostas de erro, usados só na documentação OpenAPI (/docs)
 
 

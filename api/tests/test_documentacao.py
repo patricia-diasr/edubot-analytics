@@ -10,6 +10,7 @@ ROTAS_ESPERADAS = {
     ("get", "/health"): {"200"},
     ("post", "/auth/token"): {"200", "401", "422", "429"},
     ("post", "/predict"): {"200", "401", "422", "429"},
+    ("post", "/classify"): {"200", "401", "422", "429"},
     ("get", "/solicitacoes/{solicitacao_id}"): {"200", "401", "404", "422"},
 }
 
@@ -46,6 +47,7 @@ def test_rota_documenta_todas_as_respostas(spec: dict, metodo: str, rota: str):
 def test_rotas_protegidas_exigem_autenticacao_na_spec(spec: dict):
     protegidas = [
         spec["paths"]["/predict"]["post"],
+        spec["paths"]["/classify"]["post"],
         spec["paths"]["/solicitacoes/{solicitacao_id}"]["get"],
     ]
     for operacao in protegidas:
