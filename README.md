@@ -18,7 +18,7 @@ O projeto é construído ao longo do bloco em cinco entregas parciais, evoluindo
 | **Auditoria final de segurança (TP3)** | [`security/auditoria-final-tp3.md`](security/auditoria-final-tp3.md) |
 | **Plano de escopo do pentest (TP4)** | [`security/plano-pentest.md`](security/plano-pentest.md) |
 | **Log do pentest (TP4)** | [`pentest/01-recon.md`](pentest/01-recon.md) · [`pentest/02-ataques.md`](pentest/02-ataques.md) · alvo: [HealthAssist API](https://health-assist-api.fly.dev) |
-| **Relatório final do pentest (TP5)** | [`pentest/relatorio-final.md`](pentest/relatorio-final.md) · log: [`pentest/03-sqli-ataques-avancados.md`](pentest/03-sqli-ataques-avancados.md) · resposta ao pentest recebido: [`pentest/resposta-colega.md`](pentest/resposta-colega.md) (aguardando o relatório da dupla) |
+| **Relatório final do pentest (TP5)** | [`pentest/relatorio-final.md`](pentest/relatorio-final.md) · log: [`pentest/03-sqli-ataques-avancados.md`](pentest/03-sqli-ataques-avancados.md) · resposta ao pentest recebido: [`pentest/resposta-colega.md`](pentest/resposta-colega.md) (baseada no relatório parcial recebido) |
 | **Modelagem de ameaças** | [DFD](dfd/dfd.md) · [Análise CIA](dfd/analise-cia.md) · [STRIDE](dfd/threat-model-stride.md) |
 | **Relatórios de entrega** | [`entregas/`](entregas/) |
 
@@ -89,7 +89,8 @@ O projeto é construído ao longo do bloco em cinco entregas parciais, evoluindo
 │   ├── 02-ataques.md             # TP4: JWT, BOLA/BFLA, fuzzing e rate limiting
 │   ├── 03-sqli-ataques-avancados.md  # TP5: SQLi, NoSQL, XSS/SSTI, mass assignment, race, WAF
 │   ├── relatorio-final.md        # TP5: relatório final do pentest (CVSS, PoC, OWASP API)
-│   ├── resposta-colega.md        # TP5: resposta ao pentest recebido (aguarda relatório da dupla)
+│   ├── resposta-colega.md        # TP5: resposta ao pentest recebido (baseada no relatório parcial)
+│   ├── relatorio-recebido-dupla-tp4.pdf  # relatório de pentest recebido da dupla avaliadora
 │   └── evidencias/               # OpenAPI do alvo, SQLmap, curl e demais saídas (TP4 e TP5)
 ├── entregas/                     # Relatórios de cada TP (Markdown, script e PDF)
 │   ├── TP2/
