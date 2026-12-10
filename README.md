@@ -18,7 +18,7 @@ O projeto é construído ao longo do bloco em cinco entregas parciais, evoluindo
 | **Auditoria final de segurança (TP3)** | [`security/auditoria-final-tp3.md`](security/auditoria-final-tp3.md) |
 | **Plano de escopo do pentest (TP4)** | [`security/plano-pentest.md`](security/plano-pentest.md) |
 | **Log do pentest (TP4)** | [`pentest/01-recon.md`](pentest/01-recon.md) · [`pentest/02-ataques.md`](pentest/02-ataques.md) · alvo: [HealthAssist API](https://health-assist-api.fly.dev) |
-| **Relatório final do pentest (TP5)** | [`pentest/relatorio-final.md`](pentest/relatorio-final.md) · log: [`pentest/03-sqli-ataques-avancados.md`](pentest/03-sqli-ataques-avancados.md) · resposta ao pentest recebido: [`pentest/resposta-colega.md`](pentest/resposta-colega.md) (baseada no relatório parcial recebido) |
+| **Relatório final do pentest (TP5)** | [`pentest/relatorio-final.md`](pentest/relatorio-final.md) · log: [`pentest/03-sqli-ataques-avancados.md`](pentest/03-sqli-ataques-avancados.md) · resposta ao pentest recebido: [`pentest/resposta-colega.md`](pentest/resposta-colega.md) (responde ao relatório final da dupla) |
 | **Modelagem de ameaças** | [DFD](dfd/dfd.md) · [Análise CIA](dfd/analise-cia.md) · [STRIDE](dfd/threat-model-stride.md) |
 | **Relatórios de entrega** | [`entregas/`](entregas/) |
 
@@ -89,8 +89,8 @@ O projeto é construído ao longo do bloco em cinco entregas parciais, evoluindo
 │   ├── 02-ataques.md             # TP4: JWT, BOLA/BFLA, fuzzing e rate limiting
 │   ├── 03-sqli-ataques-avancados.md  # TP5: SQLi, NoSQL, XSS/SSTI, mass assignment, race, WAF
 │   ├── relatorio-final.md        # TP5: relatório final do pentest (CVSS, PoC, OWASP API)
-│   ├── resposta-colega.md        # TP5: resposta ao pentest recebido (baseada no relatório parcial)
-│   ├── relatorio-recebido-dupla-tp4.pdf  # relatório de pentest recebido da dupla avaliadora
+│   ├── resposta-colega.md        # TP5: resposta ao pentest recebido (F01/F02/F03 da dupla)
+│   ├── relatorio-recebido-dupla-tp5.md   # relatório final de pentest recebido da dupla avaliadora
 │   └── evidencias/               # OpenAPI do alvo, SQLmap, curl e demais saídas (TP4 e TP5)
 ├── entregas/                     # Relatórios de cada TP (Markdown, script e PDF)
 │   ├── TP2/
@@ -351,6 +351,35 @@ jupyter notebook
 ```
 
 Os notebooks do TP1 e do TP3 rodam de ponta a ponta com os dados já em `eda/data/`. O TP2 também precisa do cache criado por `preparar_amostra_academica.py`.
+
+---
+
+## Conclusão e próximos passos
+
+Ao longo dos cinco TPs, o EduBot Analytics evoluiu de uma análise exploratória de dados (TP1) até um
+agente de atendimento com memória persistente, servido por uma API FastAPI endurecida e avaliada por
+um pentest cruzado entre duplas (TP5).
+
+Do lado de Infra/Sec, o resultado foi consistente: a API acumulou controles OWASP API Top 10, rate
+limiting, cabeçalhos de segurança, modelagem de ameaças (DFD, CIA, STRIDE), testes de segurança no CI
+(pytest + pip-audit) e deploy documentado. O pentest cruzado fechou nos dois sentidos **sem
+vulnerabilidades exploráveis confirmadas** — tanto no ataque que fizemos à HealthAssist
+([`pentest/relatorio-final.md`](pentest/relatorio-final.md)) quanto na avaliação que a dupla fez da
+EduBot ([`pentest/resposta-colega.md`](pentest/resposta-colega.md)). Em ambos os casos restaram apenas
+pontos de atenção informativos (texto persistido, CORS e documentação pública), tratados; o ajuste de
+CORS (`allow_credentials=False`) foi aplicado.
+
+Próximos passos sugeridos:
+
+- **Segurança do agente de IA:** adicionar guardrails contra prompt injection e, se o agente passar a
+  acionar endpoints com dados do aluno, autenticá-lo **como o próprio aluno** (token por usuário) para
+  preservar a fronteira de autorização (BOLA) no servidor.
+- **Hardening de produção:** fora do contexto acadêmico, restringir `/docs` e `/openapi.json` a
+  usuários autenticados e normalizar os cabeçalhos de infraestrutura.
+- **Reteste contínuo:** manter a suíte de segurança no CI e reabrir a resposta à dupla caso cheguem
+  relatórios atualizados com novos achados.
+- **Evolução:** rotação de segredos, observabilidade/logs de segurança e revisão periódica de
+  dependências.
 
 ---
 

@@ -71,7 +71,11 @@ app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=True,
+    # A autenticação é por Bearer token (header Authorization), não por cookies, então
+    # o navegador não precisa enviar credenciais no CORS. Com allow_credentials=False
+    # o cabeçalho access-control-allow-credentials deixa de ser emitido (hardening do
+    # ponto F02 do pentest recebido); a origem continua refletida só para a allowlist
+    allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
