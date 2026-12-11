@@ -1,14 +1,14 @@
 """
-Agente de atendimento do EduBot (TP4), feito com o OpenAI Agents SDK.
+Agente de atendimento do EduBot (TP5), feito com o OpenAI Agents SDK.
 
-O agente conversa com o aluno e, a cada mensagem nova, chama a ferramenta
-`classificar_intencao`. Essa ferramenta consulta o endpoint POST /classify da API
-FastAPI, que usa o classificador treinado no notebook eda/classificacao_edubot_tp4.ipynb.
+O agente classifica as mensagens, consulta solicitações do aluno pela API e mantém
+memória persistente entre processos usando SQLite.
 
 Como rodar (com a API já no ar):
-    python agente_edubot.py               # demonstração com 3 turnos, salva a conversa
-    python agente_edubot.py --interativo  # conversa livre no terminal
-    python agente_edubot.py --comparar    # compara as 3 configurações do agente
+    python agente_edubot.py               # demo TP4 com 3 turnos, salva a conversa
+    python agente_edubot.py --status      # demonstra os 3 casos da tool de status
+    python agente_edubot.py --interativo  # conversa livre com memória persistente
+    python agente_edubot.py --comparar   # compara as 3 configurações do agente
 """
 
 import argparse
@@ -194,6 +194,13 @@ agente_tool_forcada = agente.clone(
 # --------------------------------------------------------------------------------------
 
 MENSAGENS_DEMO = [
+    "Oi! Esqueci minha senha e não consigo entrar no portal do aluno.",
+    "Consegui, obrigada! Agora preciso emitir a segunda via do boleto deste mês.",
+    "O boleto veio com o valor errado e já é a terceira vez. Quero falar com uma "
+    "pessoa de verdade.",
+]
+
+MENSAGENS_STATUS = [
     "Qual a situação da minha solicitação 1?",
     "E a solicitação 999?",
     "E a solicitação 3?",
@@ -204,24 +211,32 @@ def _chamadas_da_ferramenta(resultado) -> list[dict]:
     """Extrai do resultado do Runner o que o agente enviou e recebeu da ferramenta"""
 
     chamadas = []
+    chamadas_por_id = {}
     for item in resultado.new_items:
         if isinstance(item, ToolCallItem):
-            chamadas.append({
+            chamada = {
+                "call_id": item.raw_item.call_id,
                 "tool": item.raw_item.name,
                 "entrada": json.loads(item.raw_item.arguments),
-            })
+            }
+            chamadas.append(chamada)
+            chamadas_por_id[chamada["call_id"]] = chamada
         elif isinstance(item, ToolCallOutputItem) and chamadas:
-            chamadas[-1]["saida"] = item.output
+            call_id = item.raw_item["call_id"]
+            if call_id in chamadas_por_id:
+                chamadas_por_id[call_id]["saida"] = item.output
     return chamadas
 
 
-async def conversar(mensagens: list[str]) -> list[dict]:
+async def conversar(
+    mensagens: list[str], session_id: str = "demo-tp4"
+) -> list[dict]:
     """
     Executa um turno do agente para cada mensagem. A SQLiteSession guarda o histórico
     entre os turnos, então o agente lembra o que já foi dito
     """
 
-    sessao = SQLiteSession("demo-tp4", CAMINHO_MEMORIA)      # na conversar()
+    sessao = SQLiteSession(session_id, CAMINHO_MEMORIA)
     turnos = []
     for numero, mensagem in enumerate(mensagens, start=1):
         resultado = await Runner.run(agente, mensagem, session=sessao)
@@ -244,11 +259,11 @@ def _imprimir_turno(turno: dict) -> None:
     print(f"EduBot: {turno['edubot']}")
 
 
-def salvar_conversa(turnos: list[dict], caminho: Path) -> None:
+def salvar_conversa(turnos: list[dict], caminho: Path, titulo: str) -> None:
     """Grava a conversa em Markdown, para usar como evidência no relatório"""
 
     linhas = [
-        "# Conversa de demonstração do agente EduBot (TP4)",
+        f"# {titulo}",
         "",
         f"Gerada em {datetime.now():%d/%m/%Y %H:%M} por `agente/agente_edubot.py`.",
         f"Modelo do agente: `{agente.model or 'padrão do OpenAI Agents SDK'}`.",
@@ -361,6 +376,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--interativo", action="store_true", help="conversa livre")
     parser.add_argument(
+        "--status", action="store_true", help="demonstra os casos da tool de status"
+    )
+    parser.add_argument(
         "--comparar", action="store_true", help="compara as 3 configurações do agente"
     )
     args = parser.parse_args()
@@ -369,6 +387,17 @@ if __name__ == "__main__":
         asyncio.run(modo_interativo())
     elif args.comparar:
         asyncio.run(comparar_configuracoes())
+    elif args.status:
+        turnos = asyncio.run(conversar(MENSAGENS_STATUS, "demo-status-tp5"))
+        salvar_conversa(
+            turnos,
+            AGENTE_DIR / "conversa_status_tp5.md",
+            "Conversa de demonstração da tool de status (TP5)",
+        )
     else:
         turnos = asyncio.run(conversar(MENSAGENS_DEMO))
-        salvar_conversa(turnos, AGENTE_DIR / "conversa_exemplo.md")
+        salvar_conversa(
+            turnos,
+            AGENTE_DIR / "conversa_exemplo.md",
+            "Conversa de demonstração do agente EduBot (TP4)",
+        )

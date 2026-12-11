@@ -1,105 +1,67 @@
 # Conversa de demonstração do agente EduBot (TP4)
 
-Gerada em 11/12/2026 14:51 por `agente/agente_edubot.py`.
+Gerada em 11/12/2026 15:02 por `agente/agente_edubot.py`.
 Modelo do agente: `padrão do OpenAI Agents SDK`.
 
 ## Turno 1
 
-**Aluno:** Qual a situação da minha solicitação 1?
+**Aluno:** Oi! Esqueci minha senha e não consigo entrar no portal do aluno.
 
 Chamada da ferramenta `classificar_intencao`:
 
 ```json
 {
   "entrada": {
-    "texto": "What is the status of my request 1?"
-  },
-  "saida": null
-}
-```
-
-Chamada da ferramenta `consultar_status_solicitacao`:
-
-```json
-{
-  "entrada": {
-    "consulta": {
-      "solicitacao_id": 1
-    }
+    "texto": "Hi! I forgot my password and can't log in to the student portal."
   },
   "saida": {
-    "id": 1,
-    "mensagem": "Preciso trancar a disciplina de Cálculo II, o prazo termina amanhã",
-    "categoria": "placeholder",
-    "urgencia": "placeholder",
-    "status": "not_implemented",
-    "criado_em": "2026-12-11T17:49:05.208775Z"
+    "intencao": "acesso_recuperar_senha",
+    "probabilidade": 0.7760225174531418,
+    "confianca_baixa": false
   }
 }
 ```
 
-**EduBot:** A solicitação nº 1 está registrada, mas o sistema não disponibiliza o status detalhado no momento. Ela se refere ao trancamento da disciplina de Cálculo II. Recomendo acompanhar pelo menu Acadêmico do portal e observar os prazos do calendário acadêmico.
+**EduBot:** Olá! No portal do aluno, clique no link **“Esqueci minha senha”** para redefini-la.
 
 ## Turno 2
 
-**Aluno:** E a solicitação 999?
+**Aluno:** Consegui, obrigada! Agora preciso emitir a segunda via do boleto deste mês.
 
 Chamada da ferramenta `classificar_intencao`:
 
 ```json
 {
   "entrada": {
-    "texto": "And request 999?"
-  },
-  "saida": null
-}
-```
-
-Chamada da ferramenta `consultar_status_solicitacao`:
-
-```json
-{
-  "entrada": {
-    "consulta": {
-      "solicitacao_id": 999
-    }
+    "texto": "I managed to log in, thank you! Now I need to issue a duplicate copy of this month's payment slip."
   },
   "saida": {
-    "erro": "Solicitação não encontrada para este aluno."
+    "intencao": "financeiro_problema_pagamento",
+    "probabilidade": 0.6082126515274232,
+    "confianca_baixa": false
   }
 }
 ```
 
-**EduBot:** Desculpe, não encontrei a solicitação nº 999 vinculada ao seu cadastro. Verifique o número informado ou encaminhe a dúvida à secretaria acadêmica.
+**EduBot:** Acesse o menu **Financeiro** do portal do aluno e procure a opção para emitir a segunda via do boleto deste mês.
 
 ## Turno 3
 
-**Aluno:** E a solicitação 3?
+**Aluno:** O boleto veio com o valor errado e já é a terceira vez. Quero falar com uma pessoa de verdade.
 
 Chamada da ferramenta `classificar_intencao`:
 
 ```json
 {
   "entrada": {
-    "texto": "And request 3?"
-  },
-  "saida": null
-}
-```
-
-Chamada da ferramenta `consultar_status_solicitacao`:
-
-```json
-{
-  "entrada": {
-    "consulta": {
-      "solicitacao_id": 3
-    }
+    "texto": "The payment slip came with the wrong amount, and this is already the third time. I want to speak with a real person."
   },
   "saida": {
-    "erro": "Solicitação não encontrada para este aluno."
+    "intencao": "suporte_atendente_humano",
+    "probabilidade": 0.532243880219935,
+    "confianca_baixa": false
   }
 }
 ```
 
-**EduBot:** Desculpe, não encontrei a solicitação nº 3 vinculada ao seu cadastro. Verifique o número informado ou encaminhe a dúvida à secretaria acadêmica.
+**EduBot:** Entendo a frustração, especialmente por ser a terceira vez. Vou encaminhar seu pedido a um atendente humano da secretaria para verificar o valor do boleto.
