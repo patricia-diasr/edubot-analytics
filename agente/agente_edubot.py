@@ -8,6 +8,7 @@ FastAPI, que usa o classificador treinado no notebook eda/classificacao_edubot_t
 Como rodar (com a API já no ar):
     python agente_edubot.py               # demonstração com 3 turnos, salva a conversa
     python agente_edubot.py --interativo  # conversa livre no terminal
+    python agente_edubot.py --comparar    # compara as 3 configurações do agente
 """
 
 import argparse
@@ -167,14 +168,22 @@ agente = Agent(
     model=MODELO_LLM,
 )
 
-# Clone do agente que encerra a execução assim que a primeira ferramenta é chamada.
-# Com tool_use_behavior="stop_on_first_tool", o retorno da ferramenta vira o
-# final_output do Runner, sem uma nova chamada ao LLM para redigir a resposta.
-# O tool_choice="required" obriga o modelo a chamar uma ferramenta nessa rodada
+# Clone que encerra a execução na primeira ferramenta chamada. Com
+# tool_use_behavior="stop_on_first_tool", o final_output passa a ser a saída da tool
+# (o dict do classificador) e o LLM não escreve a resposta para o aluno
 agente_parar_na_tool = agente.clone(
     name="EduBot (parar na tool)",
+    tools=[classificar_intencao],
     tool_use_behavior="stop_on_first_tool",
-    model_settings=ModelSettings(tool_choice="required"),
+)
+
+# Clone que obriga o modelo a chamar consultar_status_solicitacao. As duas tools
+# continuam disponíveis, porque o tool_choice só pode apontar para uma tool da lista.
+# O reset_tool_choice fica no padrão (True): depois da chamada o tool_choice volta a
+# "auto", o que evita um loop infinito de chamadas
+agente_tool_forcada = agente.clone(
+    name="EduBot (tool forçada)",
+    model_settings=ModelSettings(tool_choice="consultar_status_solicitacao"),
 )
 
 
@@ -196,7 +205,10 @@ def _chamadas_da_ferramenta(resultado) -> list[dict]:
     chamadas = []
     for item in resultado.new_items:
         if isinstance(item, ToolCallItem):
-            chamadas.append({"entrada": json.loads(item.raw_item.arguments)})
+            chamadas.append({
+                "tool": item.raw_item.name,
+                "entrada": json.loads(item.raw_item.arguments),
+            })
         elif isinstance(item, ToolCallOutputItem) and chamadas:
             chamadas[-1]["saida"] = item.output
     return chamadas
@@ -227,7 +239,7 @@ def _imprimir_turno(turno: dict) -> None:
     print(f"\n--- Turno {turno['numero']} ---")
     print(f"Aluno:  {turno['aluno']}")
     for chamada in turno["ferramenta"]:
-        print(f"  [classificar_intencao] {chamada['entrada']} -> {chamada.get('saida')}")
+        print(f"  [{chamada['tool']}] {chamada['entrada']} -> {chamada.get('saida')}")
     print(f"EduBot: {turno['edubot']}")
 
 
@@ -245,7 +257,7 @@ def salvar_conversa(turnos: list[dict], caminho: Path) -> None:
         linhas += [f"## Turno {turno['numero']}", "", f"**Aluno:** {turno['aluno']}", ""]
         for chamada in turno["ferramenta"]:
             linhas += [
-                "Chamada da ferramenta `classificar_intencao`:",
+                f"Chamada da ferramenta `{chamada['tool']}`:",
                 "",
                 "```json",
                 json.dumps(
@@ -261,6 +273,80 @@ def salvar_conversa(turnos: list[dict], caminho: Path) -> None:
     print(f"\nConversa salva em {caminho}")
 
 
+CONFIGURACOES = [
+    ("Padrão", agente),
+    ("stop_on_first_tool", agente_parar_na_tool),
+    ("tool_choice forçado", agente_tool_forcada),
+]
+
+MENSAGENS_COMPARACAO = [
+    "Qual a situação da minha solicitação 1?",  # tem ID
+    "Esqueci minha senha do portal.",  # sem ID: na config forçada o modelo inventa um
+]
+
+
+def _resumir(valor, limite: int = 80) -> str:
+    """Texto de uma linha, cortado no limite, seguro para célula de tabela Markdown"""
+
+    texto = valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False)
+    texto = " ".join(texto.split()).replace("|", "\\|")
+    return texto if len(texto) <= limite else texto[: limite - 3] + "..."
+
+
+async def comparar_configuracoes() -> list[dict]:
+    """
+    Roda cada mensagem de teste nas 3 configurações e monta uma tabela em Markdown.
+    Cada execução usa uma SQLiteSession em memória só dela, para que o histórico de
+    uma configuração não contamine a outra nem encha o memoria_edubot.db
+    """
+
+    linhas_tabela = [
+        "| Config | Mensagem | Tools chamadas | Tipo da saída | Saída final |",
+        "|---|---|---|---|---|",
+    ]
+    resultados = []
+    for nome, ag in CONFIGURACOES:
+        for numero, mensagem in enumerate(MENSAGENS_COMPARACAO, start=1):
+            sessao = SQLiteSession(f"comparacao-{nome}-{numero}")  # banco em memória
+            resultado = await Runner.run(ag, mensagem, session=sessao)
+            chamadas = _chamadas_da_ferramenta(resultado)
+            execucao = {
+                "config": nome,
+                "mensagem": mensagem,
+                "tools": [
+                    f"{c['tool']}({json.dumps(c['entrada'], ensure_ascii=False)})"
+                    for c in chamadas
+                ],
+                "tipo": type(resultado.final_output).__name__,
+                "saida": _resumir(resultado.final_output),
+            }
+            resultados.append(execucao)
+            tools = "<br>".join(_resumir(t) for t in execucao["tools"]) or "nenhuma"
+            linhas_tabela.append(
+                f"| {nome} | {mensagem} | {tools} | `{execucao['tipo']}` | {execucao['saida']} |"
+            )
+
+    tabela = "\n".join(linhas_tabela)
+    print(tabela)
+
+    caminho = AGENTE_DIR / "comparacao_configuracoes.md"
+    caminho.write_text(
+        "\n".join([
+            "# Comparação de configurações do agente EduBot (TP5)",
+            "",
+            f"Gerada em {datetime.now():%d/%m/%Y %H:%M} por "
+            "`python agente_edubot.py --comparar`.",
+            f"Modelo do agente: `{agente.model or 'padrão do OpenAI Agents SDK'}`.",
+            "",
+            tabela,
+            "",
+        ]),
+        encoding="utf-8",
+    )
+    print(f"\nComparação salva em {caminho}")
+    return resultados
+
+
 async def modo_interativo() -> None:
     sessao = SQLiteSession("interativo", CAMINHO_MEMORIA)    # na modo_interativo()
     print("Converse com o EduBot. Digite 'sair' para encerrar.")
@@ -273,10 +359,15 @@ async def modo_interativo() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--interativo", action="store_true", help="conversa livre")
+    parser.add_argument(
+        "--comparar", action="store_true", help="compara as 3 configurações do agente"
+    )
     args = parser.parse_args()
 
     if args.interativo:
         asyncio.run(modo_interativo())
+    elif args.comparar:
+        asyncio.run(comparar_configuracoes())
     else:
         turnos = asyncio.run(conversar(MENSAGENS_DEMO))
         salvar_conversa(turnos, AGENTE_DIR / "conversa_exemplo.md")
