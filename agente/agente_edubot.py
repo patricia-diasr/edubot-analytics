@@ -194,10 +194,9 @@ agente_tool_forcada = agente.clone(
 # --------------------------------------------------------------------------------------
 
 MENSAGENS_DEMO = [
-    "Oi! Esqueci minha senha e não consigo entrar no portal do aluno.",
-    "Consegui, obrigada! Agora preciso emitir a segunda via do boleto deste mês.",
-    "O boleto veio com o valor errado e já é a terceira vez. Quero falar com uma "
-    "pessoa de verdade.",
+    "Qual a situação da minha solicitação 1?",
+    "E a solicitação 999?",
+    "E a solicitação 3?",
 ]
 
 
