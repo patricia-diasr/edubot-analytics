@@ -1,6 +1,6 @@
 # Conversa de demonstração do agente EduBot (TP4)
 
-Gerada em 26/11/2026 01:38 por `agente/agente_edubot.py`.
+Gerada em 11/12/2026 15:02 por `agente/agente_edubot.py`.
 Modelo do agente: `padrão do OpenAI Agents SDK`.
 
 ## Turno 1
@@ -12,17 +12,17 @@ Chamada da ferramenta `classificar_intencao`:
 ```json
 {
   "entrada": {
-    "texto": "Hi! I forgot my password and can't log into the student portal."
+    "texto": "Hi! I forgot my password and can't log in to the student portal."
   },
   "saida": {
     "intencao": "acesso_recuperar_senha",
-    "probabilidade": 0.8677692047801857,
+    "probabilidade": 0.7760225174531418,
     "confianca_baixa": false
   }
 }
 ```
 
-**EduBot:** Olá! No portal do aluno, clique em **“Esqueci minha senha”** e siga as instruções para redefini-la.
+**EduBot:** Olá! No portal do aluno, clique no link **“Esqueci minha senha”** para redefini-la.
 
 ## Turno 2
 
@@ -33,17 +33,17 @@ Chamada da ferramenta `classificar_intencao`:
 ```json
 {
   "entrada": {
-    "texto": "I managed to do it, thank you! Now I need to issue a second copy of this month's payment slip."
+    "texto": "I managed to log in, thank you! Now I need to issue a duplicate copy of this month's payment slip."
   },
   "saida": {
     "intencao": "financeiro_problema_pagamento",
-    "probabilidade": 0.7579389629688722,
+    "probabilidade": 0.6082126515274232,
     "confianca_baixa": false
   }
 }
 ```
 
-**EduBot:** A segunda via pode ser emitida pelo menu **Financeiro** do portal do aluno. Se precisar abrir uma solicitação, informe seu número de matrícula.
+**EduBot:** Acesse o menu **Financeiro** do portal do aluno e procure a opção para emitir a segunda via do boleto deste mês.
 
 ## Turno 3
 
@@ -64,4 +64,4 @@ Chamada da ferramenta `classificar_intencao`:
 }
 ```
 
-**EduBot:** Sinto muito pelo transtorno. Vou encaminhar sua solicitação a um atendente humano da secretaria para verificar o valor do boleto.
+**EduBot:** Entendo a frustração, especialmente por ser a terceira vez. Vou encaminhar seu pedido a um atendente humano da secretaria para verificar o valor do boleto.
