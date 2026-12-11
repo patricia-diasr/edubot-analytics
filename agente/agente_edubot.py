@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 import httpx
 from pydantic import BaseModel, Field
-from agents import Agent, Runner, SQLiteSession, function_tool
+from agents import Agent, ModelSettings, Runner, SQLiteSession, function_tool
 from agents.items import ToolCallItem, ToolCallOutputItem
 from dotenv import load_dotenv
 
@@ -165,6 +165,16 @@ agente = Agent(
     instructions=INSTRUCOES,
     tools=[classificar_intencao, consultar_status_solicitacao],
     model=MODELO_LLM,
+)
+
+# Clone do agente que encerra a execução assim que a primeira ferramenta é chamada.
+# Com tool_use_behavior="stop_on_first_tool", o retorno da ferramenta vira o
+# final_output do Runner, sem uma nova chamada ao LLM para redigir a resposta.
+# O tool_choice="required" obriga o modelo a chamar uma ferramenta nessa rodada
+agente_parar_na_tool = agente.clone(
+    name="EduBot (parar na tool)",
+    tool_use_behavior="stop_on_first_tool",
+    model_settings=ModelSettings(tool_choice="required"),
 )
 
 
