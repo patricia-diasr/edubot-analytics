@@ -17,6 +17,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 import httpx
+from pydantic import BaseModel, Field
 from agents import Agent, Runner, SQLiteSession, function_tool
 from agents.items import ToolCallItem, ToolCallOutputItem
 from dotenv import load_dotenv
@@ -31,6 +32,7 @@ MODELO_LLM = os.getenv("OPENAI_MODEL") or None  # None = modelo padrão do SDK
 
 LIMIAR_CONFIANCA = 0.5
 
+CAMINHO_MEMORIA = AGENTE_DIR / "memoria_edubot.db"
 
 # --------------------------------------------------------------------------------------
 # Acesso à API
@@ -38,6 +40,28 @@ LIMIAR_CONFIANCA = 0.5
 
 _token_cache: dict[str, str] = {}
 
+
+class ConsultaSolicitacao(BaseModel):
+    """Parâmetros para consultar uma solicitação do aluno."""
+    solicitacao_id: int = Field(ge=1, description="ID da solicitação, informado quando ela foi aberta")
+
+@function_tool
+async def consultar_status_solicitacao(consulta: ConsultaSolicitacao) -> dict:
+    """Consulta a situação de uma solicitação já aberta pelo aluno, pelo ID."""
+    async with httpx.AsyncClient(timeout=10) as cliente:
+        try:
+            token = await _obter_token(cliente)
+            url = f"{API_URL}/solicitacoes/{consulta.solicitacao_id}"
+            resposta = await cliente.get(url, headers={"Authorization": f"Bearer {token}"})
+            if resposta.status_code == 401:
+                token = await _obter_token(cliente, renovar=True)
+                resposta = await cliente.get(url, headers={"Authorization": f"Bearer {token}"})
+            if resposta.status_code == 404:
+                return {"erro": "Solicitação não encontrada para este aluno."}
+            resposta.raise_for_status()
+        except (httpx.HTTPError, RuntimeError) as erro:
+            return {"erro": f"Consulta indisponível: {erro}"}
+    return resposta.json()
 
 async def _obter_token(cliente: httpx.AsyncClient, renovar: bool = False) -> str:
     """
@@ -104,7 +128,9 @@ async def classificar_intencao(texto: str) -> dict:
 INSTRUCOES = f"""
 Você é o EduBot, assistente virtual da secretaria acadêmica de uma universidade.
 Você atende alunos com dúvidas sobre matrícula, disciplinas, trancamento, boletos,
-reembolsos, cadastro e acesso ao portal.
+reembolsos, cadastro e acesso ao portal. Quando o aluno perguntar sobre o andamento/situação 
+de uma solicitação e informar o número (ID), chame consultar_status_solicitacao com esse ID antes de responder.
+
 
 Como trabalhar:
 1. A cada mensagem nova do aluno, chame a ferramenta `classificar_intencao` antes de
@@ -137,7 +163,7 @@ Regras:
 agente = Agent(
     name="EduBot",
     instructions=INSTRUCOES,
-    tools=[classificar_intencao],
+    tools=[classificar_intencao, consultar_status_solicitacao],
     model=MODELO_LLM,
 )
 
@@ -172,7 +198,7 @@ async def conversar(mensagens: list[str]) -> list[dict]:
     entre os turnos, então o agente lembra o que já foi dito
     """
 
-    sessao = SQLiteSession("demo-tp4")
+    sessao = SQLiteSession("demo-tp4", CAMINHO_MEMORIA)      # na conversar()
     turnos = []
     for numero, mensagem in enumerate(mensagens, start=1):
         resultado = await Runner.run(agente, mensagem, session=sessao)
@@ -226,7 +252,7 @@ def salvar_conversa(turnos: list[dict], caminho: Path) -> None:
 
 
 async def modo_interativo() -> None:
-    sessao = SQLiteSession("interativo")
+    sessao = SQLiteSession("interativo", CAMINHO_MEMORIA)    # na modo_interativo()
     print("Converse com o EduBot. Digite 'sair' para encerrar.")
     while (mensagem := input("\nVocê: ").strip()).lower() != "sair":
         if mensagem:
