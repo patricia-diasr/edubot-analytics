@@ -1,6 +1,6 @@
 # Conversa de demonstração da tool de status (TP5)
 
-Gerada em 11/12/2026 15:02 por `agente/agente_edubot.py`.
+Gerada em 11/12/2026 16:27 por `agente/agente_edubot.py`.
 Modelo do agente: `padrão do OpenAI Agents SDK`.
 
 ## Turno 1
@@ -37,12 +37,12 @@ Chamada da ferramenta `consultar_status_solicitacao`:
     "categoria": "placeholder",
     "urgencia": "placeholder",
     "status": "not_implemented",
-    "criado_em": "2026-12-11T17:49:05.208775Z"
+    "criado_em": "2026-12-11T19:20:49.339430Z"
   }
 }
 ```
 
-**EduBot:** A solicitação nº 1 está registrada, mas o sistema não disponibilizou o andamento detalhado. Vou encaminhá-la para a secretaria acadêmica verificar.
+**EduBot:** A solicitação nº 1 está registrada como pedido de trancamento da disciplina de Cálculo II, mas o status ainda não está disponível no sistema. Recomendo acessar o menu Acadêmico do portal e verificar os prazos no calendário acadêmico.
 
 ## Turno 2
 
@@ -78,7 +78,7 @@ Chamada da ferramenta `consultar_status_solicitacao`:
 }
 ```
 
-**EduBot:** Desculpe, não encontrei a solicitação nº 999 para este aluno. O atendimento automático está indisponível no momento; confira o número ou procure a secretaria acadêmica.
+**EduBot:** Desculpe, a solicitação nº 999 não foi encontrada para este aluno. O atendimento automático está indisponível no momento; encaminharei o caso à secretaria.
 
 ## Turno 3
 
@@ -114,4 +114,4 @@ Chamada da ferramenta `consultar_status_solicitacao`:
 }
 ```
 
-**EduBot:** Desculpe, não encontrei a solicitação nº 3 para este aluno. O atendimento automático está indisponível no momento; confira o número ou procure a secretaria acadêmica.
+**EduBot:** Desculpe, a solicitação nº 3 não foi encontrada para este aluno. O atendimento automático está indisponível no momento; encaminharei o caso à secretaria.
