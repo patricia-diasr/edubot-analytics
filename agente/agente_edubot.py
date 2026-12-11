@@ -170,7 +170,9 @@ agente = Agent(
 
 # Clone que encerra a execução na primeira ferramenta chamada. Com
 # tool_use_behavior="stop_on_first_tool", o final_output passa a ser a saída da tool
-# (o dict do classificador) e o LLM não escreve a resposta para o aluno
+# convertida em texto (o dict do classificador como string) e o LLM não escreve a
+# resposta para o aluno. O tipo continua str, como nas outras configs; o que muda
+# é o conteúdo: resultado técnico cru, não uma resposta redigida.
 agente_parar_na_tool = agente.clone(
     name="EduBot (parar na tool)",
     tools=[classificar_intencao],
