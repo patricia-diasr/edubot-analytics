@@ -1,5 +1,8 @@
 # EduBot Analytics - Suporte Acadêmico Universitário
 
+> ### 🎥 Vídeo de apresentação do projeto
+> **Assista no YouTube → https://youtu.be/rk7II-4CoOY**
+
 ## Sobre o projeto
 
 Este repositório contém o desenvolvimento do projeto **EduBot Analytics**, um agente de IA para suporte acadêmico universitário, que atende pedidos de matrícula, trancamento de disciplinas e consulta de notas. Ele foi desenvolvido como parte da disciplina **Projeto de Bloco: Análise e Segurança de Agentes de IA**.
@@ -13,8 +16,10 @@ O projeto é construído ao longo do bloco em cinco entregas parciais, evoluindo
 
 | | |
 | --- | --- |
+| **🎥 Vídeo de apresentação** | https://youtu.be/rk7II-4CoOY |
 | **API publicada** | https://edubot-analytics.onrender.com |
 | **Documentação da API (Swagger)** | https://edubot-analytics.onrender.com/docs |
+| **Agente de atendimento** | [`agente/agente_edubot.py`](agente/agente_edubot.py) · demo: [`agente/conversa_exemplo.md`](agente/conversa_exemplo.md) |
 | **Auditoria final de segurança (TP3)** | [`security/auditoria-final-tp3.md`](security/auditoria-final-tp3.md) |
 | **Plano de escopo do pentest (TP4)** | [`security/plano-pentest.md`](security/plano-pentest.md) |
 | **Log do pentest (TP4)** | [`pentest/01-recon.md`](pentest/01-recon.md) · [`pentest/02-ataques.md`](pentest/02-ataques.md) · alvo: [HealthAssist API](https://health-assist-api.fly.dev) |
@@ -359,6 +364,11 @@ Os notebooks do TP1 e do TP3 rodam de ponta a ponta com os dados já em `eda/dat
 Ao longo dos cinco TPs, o EduBot Analytics evoluiu de uma análise exploratória de dados (TP1) até um
 agente de atendimento com memória persistente, servido por uma API FastAPI endurecida e avaliada por
 um pentest cruzado entre duplas (TP5).
+
+Do lado de Dados/IA, o projeto entregou um classificador de intenções (TF-IDF + regressão logística)
+servido pelo endpoint `/classify`, e um agente de atendimento construído com o OpenAI Agents SDK, com
+memória persistente de sessão (SQLiteSession) e uma ferramenta tipada que consulta o classificador
+para orientar as respostas.
 
 Do lado de Infra/Sec, o resultado foi consistente: a API acumulou controles OWASP API Top 10, rate
 limiting, cabeçalhos de segurança, modelagem de ameaças (DFD, CIA, STRIDE), testes de segurança no CI
